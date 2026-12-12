@@ -191,6 +191,51 @@
     return false;
   };
 
+  /* enlace directo a un lote: …/?lote=25 abre el plano con ese lote elegido */
+  var lotePropio = null;
+  var botonCompartir = $('[data-d="compartir"]', detalle);
+  var textoCompartir = $('.detalle__aviso', botonCompartir);
+  var esperaCompartir = 0;
+  var reiniciarCompartir = function () {
+    clearTimeout(esperaCompartir);
+    botonCompartir.classList.remove('copiado');
+    textoCompartir.textContent = lotePropio ? 'Compartir el lote ' + lotePropio.n : 'Compartir este lote';
+  };
+  var enlaceLote = function (l) { return location.origin + location.pathname + '?lote=' + l.n; };
+  var avisoCompartir = function (t) {
+    botonCompartir.classList.add('copiado');
+    textoCompartir.textContent = t;
+    clearTimeout(esperaCompartir);
+    esperaCompartir = setTimeout(reiniciarCompartir, 2600);
+  };
+  var copiar = function (texto) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(texto);
+    return new Promise(function (ok, mal) {
+      var area = document.createElement('textarea');
+      area.value = texto; area.setAttribute('readonly', ''); area.style.position = 'fixed'; area.style.opacity = '0';
+      document.body.appendChild(area); area.select();
+      var bien = false;
+      try { bien = document.execCommand('copy'); } catch (err) { bien = false; }
+      document.body.removeChild(area);
+      if (bien) ok(); else mal();
+    });
+  };
+  botonCompartir.addEventListener('click', function () {
+    var l = lotePropio;
+    if (!l) return;
+    var url = enlaceLote(l);
+    var texto = 'Lote ' + l.n + ' del Condominio Mirador de Anapoima: ' + num.format(l.area) + ' m², ' + l.estado.toLowerCase() + '.';
+    var tactil = window.matchMedia('(pointer: coarse)').matches;
+    if (navigator.share && tactil) {
+      navigator.share({ title: 'Lote ' + l.n + ' · Mirador de Anapoima', text: texto, url: url }).catch(function () {});
+      return;
+    }
+    // si el navegador no deja copiar, el enlace ya está en la barra de direcciones (?lote=N)
+    copiar(url).then(function () { avisoCompartir('Enlace copiado'); }, function () {
+      avisoCompartir('Copia el enlace de arriba, en la barra del navegador');
+    });
+  });
+
   var elegir = function (n, opciones) {
     var l = porN[n];
     if (!l) return;
@@ -216,6 +261,11 @@
     var texto = disponible
       ? 'Hola 👋 Vengo del sitio web del Condominio Mirador de Anapoima. Me interesa el lote ' + l.n + ' (' + num.format(l.area) + ' m²). ¿Me pueden dar más información?'
       : 'Hola 👋 Vengo del sitio web del Condominio Mirador de Anapoima. Vi que el lote ' + l.n + ' aparece como ' + l.estado.toLowerCase() + '. ¿Tienen otro lote parecido disponible?';
+    lotePropio = l;
+    if (window.history && history.replaceState) {
+      try { history.replaceState(null, '', location.pathname + '?lote=' + l.n); } catch (err) { /* archivo local */ }
+    }
+    reiniciarCompartir();
     var enlace = $('[data-d="wa"]', detalle);
     enlace.href = wa(texto); enlace.target = '_blank'; enlace.rel = 'noopener';
     vacio.hidden = true;
@@ -761,5 +811,35 @@
   }, { passive: true });
   window.addEventListener('resize', revisar);
   revisar();
+
+  /* ------------------------------------------------------------ lote en la dirección (?lote=25) */
+  var pedidoLote = parseInt(new URLSearchParams(location.search).get('lote'), 10);
+  if (porN[pedidoLote]) {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    var raiz = document.documentElement;
+    var marco = $('.plano__marco');
+    var puesto = -1;
+    // el marco del plano justo debajo del menú; si la ficha no cabe, se baja hasta mostrarla sin perder el lote de vista
+    var destinoLote = function () {
+      var y = window.scrollY, vh = window.innerHeight, arriba = (nav.offsetHeight || 76) + 12;
+      var y0 = marco.getBoundingClientRect().top + y - arriba;
+      var yFicha = detalle.getBoundingClientRect().bottom + y - vh + 16;
+      var yLote = marcador.getBoundingClientRect().top + y - arriba - 110;
+      return Math.max(0, Math.round(Math.max(y0, Math.min(yFicha, yLote))));
+    };
+    var irAlLote = function () {
+      raiz.style.scrollBehavior = 'auto';
+      window.scrollTo(0, destinoLote());
+      raiz.style.scrollBehavior = '';
+      puesto = window.scrollY;
+    };
+    elegir(pedidoLote, { mostrar: false });
+    irAlLote();
+    revisar();
+    // si la letra o las fotos cambian la altura de lo de arriba mientras carga, y la persona no se ha movido, se reacomoda
+    window.addEventListener('load', function () {
+      if (window.scrollY === puesto && Math.abs(destinoLote() - puesto) > 40) { irAlLote(); revisar(); }
+    });
+  }
 
 })();

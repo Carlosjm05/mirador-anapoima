@@ -1,0 +1,38 @@
+# Lee la hoja de disponibilidad del proyecto y vuelve a publicar el sitio con los estados del día.
+# Si la hoja no responde o trae algo raro, el trabajo falla sin tocar nada y GitHub avisa por correo.
+name: Disponibilidad de lotes
+
+on:
+  schedule:
+    - cron: '0 11 * * *'   # 6:00 a. m. en Colombia
+    - cron: '0 19 * * *'   # 2:00 p. m. en Colombia
+  workflow_dispatch:        # botón «Run workflow» para actualizar a mano
+
+permissions:
+  contents: write
+
+concurrency:
+  group: disponibilidad
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Leer la hoja del proyecto
+        run: python3 -I .github/scripts/disponibilidad.py
+
+      - name: Publicar si algo cambió
+        run: |
+          if git diff --quiet; then
+            echo "Nada que publicar."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/lotes.js index.html
+          git commit -m "Disponibilidad de lotes según la hoja del proyecto ($(TZ=America/Bogota date +%F))"
+          git push

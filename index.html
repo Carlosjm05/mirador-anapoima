@@ -7,9 +7,17 @@
 <meta name="description" content="70 lotes campestres en un condominio cerrado a 5 minutos del parque principal de Anapoima. Construcción libre, vías en placa huella y pago directo con el proyecto, sin bancos.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#EDEFE5">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Condominio Mirador de Anapoima">
+<meta property="og:url" content="https://carlosjm05.github.io/mirador-anapoima/">
 <meta property="og:title" content="Condominio Mirador de Anapoima">
 <meta property="og:description" content="Lotes campestres con vista al casco urbano de Anapoima. Separa con $5.000.000 y paga el saldo hasta en 24 meses, directo con el proyecto.">
-<meta property="og:image" content="img/vista-1600.webp">
+<meta property="og:image" content="https://carlosjm05.github.io/mirador-anapoima/img/compartir.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="La palabra MIRADOR detrás de la cordillera, sobre el valle de Anapoima">
+<meta name="twitter:card" content="summary_large_image">
 <meta property="og:locale" content="es_CO">
 <link rel="icon" href="img/colibri.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -17,7 +25,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
 <link rel="preload" as="image" href="img/vista-movil.webp" media="(max-width: 700px), (max-aspect-ratio: 5/6)">
 <link rel="preload" as="image" href="img/vista-1600.webp" imagesrcset="img/vista-1600.webp 1600w, img/vista-2560.webp 2560w" imagesizes="(max-width: 1100px) 1600px, 140vw" media="(min-width: 701px) and (min-aspect-ratio: 5/6)">
-<link rel="stylesheet" href="css/estilos.css?v=202612121458">
+<link rel="stylesheet" href="css/estilos.css?v=202612121518">
 <script>document.documentElement.classList.add("js")</script>
 <noscript><style>.js .hero__marca,.js .hero__colibri,.js .hero__contenido>*,.js .hero__disponibles{opacity:1;transform:none}</style></noscript>
 <style>
@@ -198,7 +206,10 @@
         </dl>
         <div class="detalle__acciones">
           <a class="boton boton--principal" href="#financiacion" data-d="simular">Simular el pago<span class="boton__flecha" aria-hidden="true"><svg><use href="#i-flecha"/></svg></span></a>
-          <a class="boton boton--claro" href="https://wa.me/573183334706" data-d="wa" data-origen="plano"><svg class="icono" aria-hidden="true"><use href="#i-chat"/></svg>Preguntar por este lote</a>
+          <div class="detalle__fila">
+            <a class="boton boton--claro" href="https://wa.me/573183334706" data-d="wa" data-origen="plano"><svg class="icono" aria-hidden="true"><use href="#i-chat"/></svg>Preguntar por este lote</a>
+            <button type="button" class="detalle__compartir" data-d="compartir"><svg class="icono" aria-hidden="true"><use href="#i-compartir"/></svg><span class="detalle__aviso">Compartir este lote</span></button>
+          </div>
         </div>
       </div>
       <div class="detalle__vacio" id="detalle-vacio">
@@ -475,7 +486,8 @@
   <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M9 6v12M15 6v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></symbol>
   <symbol id="i-pantalla" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5.5v13l10-6.5-10-6.5Z" fill="currentColor"/></symbol>
-  <symbol id="i-arrastrar" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-compartir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol>
+<symbol id="i-arrastrar" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
   <symbol id="i-toque" viewBox="0 0 24 24"><path d="M9.5 11V5.5a1.5 1.5 0 0 1 3 0V10l4.2.9a2 2 0 0 1 1.6 2.2l-.6 4.4A3 3 0 0 1 14.7 20h-3.4a3 3 0 0 1-2.4-1.2L6 15a1.4 1.4 0 0 1 2-2l1.5 1.4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M6.5 6.5a4.5 4.5 0 0 1 9 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" opacity=".6"/></symbol>
   <symbol id="i-lote" viewBox="0 0 24 24"><path d="m3.5 8.5 8.5-4 8.5 4-8.5 4-8.5-4Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="m3.5 8.5v7l8.5 4 8.5-4v-7M12 12.5v7" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
   <symbol id="i-via" viewBox="0 0 24 24"><path d="M9 3 5 21M15 3l4 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M12 5v2.5M12 10.5V13M12 16v3" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
@@ -487,7 +499,7 @@
   <symbol id="i-zona-baja" viewBox="0 0 24 24"><path d="M2.5 20 10 8l3.5 5.5L16 10l5.5 10h-19Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="7" cy="16.5" r="2" fill="#D42A58"/></symbol>
 </svg>
 
-<script src="datos/lotes.js?v=202612121458"></script>
-<script src="js/app.js?v=202612121458" defer></script>
+<script src="datos/lotes.js?v=202612121518"></script>
+<script src="js/app.js?v=202612121518" defer></script>
 </body>
 </html>
