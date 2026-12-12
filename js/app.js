@@ -456,7 +456,27 @@
       setTimeout(function () { requestAnimationFrame(paso); }, 350);
     }, { threshold: 0.6 }).observe(comp);
   }
-  rango.addEventListener('pointerdown', function () { rango.dataset.tocado = '1'; });
+  // arrastre con mouse o dedo desde cualquier punto de la foto (el deslizador queda para el teclado)
+  var arrastrando = false;
+  var cortarEn = function (x) {
+    var r = comp.getBoundingClientRect();
+    var v = Math.min(100, Math.max(0, (x - r.left) / r.width * 100));
+    rango.value = v;
+    ponerCorte(v);
+  };
+  comp.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    arrastrando = true;
+    rango.dataset.tocado = '1';
+    comp.classList.add('comparar--arrastrando');
+    if (comp.setPointerCapture) comp.setPointerCapture(e.pointerId);
+    cortarEn(e.clientX);
+  });
+  comp.addEventListener('pointermove', function (e) { if (arrastrando) cortarEn(e.clientX); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (t) {
+    comp.addEventListener(t, function () { arrastrando = false; comp.classList.remove('comparar--arrastrando'); });
+  });
+  rango.addEventListener('keydown', function () { rango.dataset.tocado = '1'; });
 
   /* ------------------------------------------------------------ video y recorrido 360 */
   var video = $('.video__clip');

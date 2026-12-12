@@ -471,13 +471,15 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border-radius
 .casa__rejilla { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: clamp(28px, 4vw, 64px); align-items: center; }
 .casa__texto > p:first-of-type { margin-top: 16px; color: var(--tinta-2); font-size: 1.05rem; max-width: 46ch; }
 .comparar figcaption { font-size: var(--t-chico); color: var(--tinta-2); margin-top: 10px; }
-.comparar__marco { position: relative; overflow: hidden; border-radius: var(--radio-l); aspect-ratio: 4 / 3; background: var(--papel-2); --corte: 50%; touch-action: pan-y; }
+.comparar__marco { position: relative; overflow: hidden; border-radius: var(--radio-l); aspect-ratio: 4 / 3; background: var(--papel-2); --corte: 50%; touch-action: pan-y; cursor: ew-resize; user-select: none; -webkit-user-select: none; }
+.comparar__marco img { pointer-events: none; -webkit-user-drag: none; }
 .comparar__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .comparar__despues { position: absolute; inset: 0; clip-path: inset(0 0 0 var(--corte)); }
 .comparar__linea { position: absolute; top: 0; bottom: 0; left: var(--corte); width: 2px; margin-left: -1px; background: #fff; pointer-events: none; }
-.comparar__manija { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--bosque); translate: -50% -50%; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); }
+.comparar__manija { position: absolute; top: 50%; left: 50%; display: grid; place-items: center; width: 54px; height: 54px; border-radius: 50%; background: #fff; color: var(--bosque); translate: -50% -50%; box-shadow: 0 6px 20px rgba(0, 0, 0, .3); pointer-events: none; transition: scale .2s var(--facil); }
+.comparar--arrastrando .comparar__manija { scale: 1.1; }
 .comparar__manija svg { width: 26px; height: 26px; }
-.comparar__rango { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
+.comparar__marco .comparar__rango { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; margin: 0; pointer-events: none; }
 .comparar__marco:focus-within .comparar__manija { outline: 3px solid var(--magenta); outline-offset: 3px; }
 .comparar__etq { position: absolute; top: 16px; padding: 7px 12px; border-radius: 10px; font-size: .85rem; font-weight: 700; pointer-events: none; }
 .comparar__etq--antes { left: 16px; background: rgba(27, 42, 33, .78); color: #fff; }
