@@ -6,6 +6,9 @@ desde la raíz del repositorio:  python -I .github/scripts/disponibilidad.py
 Solo cambia el estado y el área de cada lote, la fecha de la consulta y los contadores de la página.
 Si la hoja no responde o trae algo que no cuadra (lotes de más o de menos, un estado desconocido),
 sale con error y no toca nada: el sitio sigue mostrando la última disponibilidad buena.
+
+Los lotes de «confirmados.vendidos» (en datos/lotes.js) salen siempre como vendidos, diga lo que diga la hoja: son
+ventas que confirmó el proyecto y que la hoja aún no tiene. Se cambian en rediseno/herramientas/datos.py.
 """
 import datetime, html, json, os, re, sys, time, urllib.request
 
@@ -71,6 +74,14 @@ def main():
     if set(hoja) != set(por_n):
         fallar(f'la hoja trae otros lotes: sobran {sorted(set(hoja) - set(por_n))}, faltan {sorted(set(por_n) - set(hoja))}')
 
+    # ventas confirmadas por el proyecto que la hoja todavía no refleja
+    vendidos = D.get('confirmados', {}).get('vendidos', [])
+    if set(vendidos) - set(por_n):
+        fallar(f'hay lotes confirmados que no existen: {sorted(set(vendidos) - set(por_n))}')
+    atrasados = [n for n in sorted(vendidos) if hoja[n][1] != 'Vendido']
+    for n in atrasados:
+        hoja[n] = (hoja[n][0], 'Vendido')
+
     cambios = []
     for n in sorted(por_n):
         l = por_n[n]
@@ -116,6 +127,9 @@ def main():
 
     resumen = [f'Disponibilidad del {fecha}: ' + ', '.join(f'{v} {k.lower()}' for k, v in cuenta.items() if k != 'total')]
     resumen += cambios or ['Sin cambios de estado ni de área frente a la versión anterior.']
+    if atrasados:
+        resumen.append('La hoja está atrasada: estos lotes se publican como vendidos, pero en la hoja no lo están: '
+                       + ', '.join(map(str, atrasados)))
     print('\n'.join(resumen))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:

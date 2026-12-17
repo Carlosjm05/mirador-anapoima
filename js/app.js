@@ -124,6 +124,35 @@
   crear('rect', { width: 3, height: 8, fill: '#87918A' }, rayado);
   crear('path', { d: D.borde, class: 'p-borde' }, svg);
   crear('path', { d: D.vias, class: 'p-via' }, svg);
+  /* zonas sociales: van marcadas en el plano y en las tarjetas de «Características» */
+  var zonas = {};
+  var zonaVista = null;
+  (D.zonas || []).forEach(function (z) {
+    var g = crear('g', { class: 'p-zona', 'data-zona': z.id, role: 'img', 'aria-label': z.nombre + ', ' + num.format(z.area) + ' metros cuadrados' }, svg);
+    crear('polygon', { points: z.pol }, g);
+    crear('path', { d: z.fig }, g);
+    crear('text', { x: z.tx, y: z.ty, 'text-anchor': z.ancla }, g).textContent = z.nombre;
+    crear('text', { x: z.tx, y: z.ty + 23, 'text-anchor': z.ancla, class: 'p-zona__area' }, g).textContent = m2(z.area);
+    zonas[z.id] = { datos: z, grupo: g };
+  });
+  $$('[data-mini]').forEach(function (mini) {
+    var z = zonas[mini.getAttribute('data-mini')];
+    if (!z) return;
+    crear('path', { d: D.borde, class: 'm-borde' }, mini);
+    crear('path', { d: D.vias, class: 'm-via' }, mini);
+    lotes.forEach(function (l) {
+      if (Math.abs(l.x - z.datos.x) > 260 || Math.abs(l.y - z.datos.y) > 200) return;
+      crear('polygon', { points: l.pol, class: 'm-lote' }, mini);
+      crear('text', { x: l.x, y: l.y, class: 'm-num' }, mini).textContent = l.n;
+    });
+    crear('polygon', { points: z.datos.pol, class: 'm-zona' }, mini);
+    crear('path', { d: z.datos.fig, class: 'm-fig' }, mini);
+  });
+  var soltarZona = function () {
+    if (zonaVista) zonas[zonaVista].grupo.classList.remove('resaltada');
+    zonaVista = null;
+  };
+
   var capa = crear('g', {}, svg);
 
   lotes.forEach(function (l) {
@@ -139,7 +168,7 @@
   grupos[lotes[0].n].setAttribute('tabindex', '0');
   // en el celular el plano se desliza: arrancar mostrando el cuerpo principal del condominio
   var centrarPlano = function () {
-    if (desliza.scrollWidth > desliza.clientWidth + 4 && !elegido) {
+    if (desliza.scrollWidth > desliza.clientWidth + 4 && !elegido && !zonaVista) {
       desliza.scrollLeft = (desliza.scrollWidth - desliza.clientWidth) * 0.62;
     }
   };
@@ -191,6 +220,30 @@
     return false;
   };
 
+  /* «Ver en el plano» de las tarjetas: baja hasta el plano y, al llegar, el colibrí vuela a la zona */
+  var verZona = function (id) {
+    var z = zonas[id];
+    if (!z) return;
+    var suave = !quieto.matches;
+    var hecho = false;
+    var llegar = function () {
+      if (hecho) return;
+      hecho = true;
+      window.removeEventListener('scrollend', llegar);
+      soltarZona();
+      zonaVista = id;
+      z.grupo.classList.add('resaltada');
+      volarA(z.datos);
+    };
+    $('.plano__zona').scrollIntoView({ behavior: suave ? 'smooth' : 'auto', block: 'center' });
+    if (!suave) { llegar(); return; }
+    if ('onscrollend' in window) window.addEventListener('scrollend', llegar);
+    setTimeout(llegar, 'onscrollend' in window ? 1600 : 900);
+  };
+  $$('button[data-zona]').forEach(function (b) {
+    b.addEventListener('click', function () { verZona(b.getAttribute('data-zona')); });
+  });
+
   /* enlace directo a un lote: …/?lote=25 abre el plano con ese lote elegido */
   var lotePropio = null;
   var botonCompartir = $('[data-d="compartir"]', detalle);
@@ -240,6 +293,7 @@
     var l = porN[n];
     if (!l) return;
     opciones = opciones || {};
+    soltarZona();
     if (elegido) { grupos[elegido].classList.remove('elegido'); grupos[elegido].setAttribute('tabindex', '-1'); }
     elegido = n;
     var g = grupos[n];
@@ -797,7 +851,7 @@
     var rp = seccionPlano.getBoundingClientRect();
     var enPlano = rp.top < vh * .7 && rp.bottom > vh * .35;
     var dialogo = !!document.querySelector('dialog[open]');
-    var quiere = enHero ? 'hero' : (dialogo || enContacto) ? 'fuera' : (enPlano && elegido) ? 'plano' : 'esquina';
+    var quiere = enHero ? 'hero' : (dialogo || enContacto) ? 'fuera' : (enPlano && (elegido || zonaVista)) ? 'plano' : 'esquina';
     if (quiere !== estado) mover(estado, quiere);
     else if (estado === 'esquina') hablar(false);
   };
