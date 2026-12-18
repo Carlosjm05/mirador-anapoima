@@ -8,7 +8,8 @@ Si la hoja no responde o trae algo que no cuadra (lotes de más o de menos, un e
 sale con error y no toca nada: el sitio sigue mostrando la última disponibilidad buena.
 
 Los lotes de «confirmados.vendidos» (en datos/lotes.js) salen siempre como vendidos, diga lo que diga la hoja: son
-ventas que confirmó el proyecto y que la hoja aún no tiene. Se cambian en rediseno/herramientas/datos.py.
+ventas que confirmó el proyecto y que la hoja aún no tiene. Los de «confirmados.disponibles» salen disponibles mientras la
+hoja no los ponga «Vendido». Las dos listas se cambian en rediseno/herramientas/datos.py.
 """
 import datetime, html, json, os, re, sys, time, urllib.request
 
@@ -76,11 +77,17 @@ def main():
 
     # ventas confirmadas por el proyecto que la hoja todavía no refleja
     vendidos = D.get('confirmados', {}).get('vendidos', [])
-    if set(vendidos) - set(por_n):
-        fallar(f'hay lotes confirmados que no existen: {sorted(set(vendidos) - set(por_n))}')
+    libres = D.get('confirmados', {}).get('disponibles', [])
+    if (set(vendidos) | set(libres)) - set(por_n):
+        fallar(f'hay lotes confirmados que no existen: {sorted((set(vendidos) | set(libres)) - set(por_n))}')
+    if set(vendidos) & set(libres):
+        fallar(f'hay lotes confirmados como vendidos y disponibles a la vez: {sorted(set(vendidos) & set(libres))}')
     atrasados = [n for n in sorted(vendidos) if hoja[n][1] != 'Vendido']
     for n in atrasados:
         hoja[n] = (hoja[n][0], 'Vendido')
+    liberados = [n for n in sorted(libres) if hoja[n][1] not in ('Disponible', 'Vendido')]
+    for n in liberados:
+        hoja[n] = (hoja[n][0], 'Disponible')
 
     cambios = []
     for n in sorted(por_n):
@@ -130,6 +137,9 @@ def main():
     if atrasados:
         resumen.append('La hoja está atrasada: estos lotes se publican como vendidos, pero en la hoja no lo están: '
                        + ', '.join(map(str, atrasados)))
+    if liberados:
+        resumen.append('Estos lotes se publican disponibles porque lo confirmó el proyecto, pero la hoja dice otra cosa: '
+                       + ', '.join(map(str, liberados)))
     print('\n'.join(resumen))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with open(os.environ['GITHUB_STEP_SUMMARY'], 'a', encoding='utf-8') as f:

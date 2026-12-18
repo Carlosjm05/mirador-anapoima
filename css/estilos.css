@@ -336,6 +336,7 @@ small { font-size: var(--t-chico); }
   border-radius: 11px; border: 1px solid var(--linea-clara); background: transparent;
   font-size: .88rem; font-weight: 600; color: var(--tinta-clara); transition: background-color .2s, color .2s, border-color .2s;
 }
+.filtro[hidden] { display: none; }
 .filtro span { opacity: .7; font-weight: 500; }
 .filtro:hover { color: #fff; border-color: rgba(250, 251, 246, .4); }
 .filtro[aria-pressed="true"] { background: var(--blanco); color: var(--bosque); border-color: var(--blanco); }

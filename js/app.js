@@ -53,6 +53,7 @@
     general: 'Hola 👋 Vengo desde su página web y estoy interesado en el Condominio Mirador de Anapoima. ¿Me pueden brindar más información?',
     visita: 'Hola 👋 Vengo desde su página web y me interesa el Condominio Mirador de Anapoima. Quiero agendar una visita. ¿Qué días tienen disponibles?',
     elegir: 'Hola 👋 Vengo desde su página web del Condominio Mirador de Anapoima. ¿Me ayudan a elegir un lote?',
+    pago: 'Hola 👋 Vengo desde su página web del Condominio Mirador de Anapoima. Quiero conocer el plan de pagos de un lote.',
     fotos: 'Hola 👋 Vengo desde su página web del Condominio Mirador de Anapoima. ¿Me pueden enviar más fotos y videos del condominio?',
     ubicacion: 'Hola 👋 Vengo desde su página web del Condominio Mirador de Anapoima. ¿Me envían la ubicación para visitarlo?'
   };
@@ -745,7 +746,7 @@
   var GUIA = {
     visita: ['¿Quieres conocerlo en persona? Agenda tu visita', TEXTOS.visita],
     elegir: ['¿Te ayudamos a elegir tu lote?', TEXTOS.elegir],
-    plazo: ['Escribe PLAZO y te enviamos la tabla de precios', 'PLAZO'],
+    plazo: ['¿Dudas con el pago? Un asesor te explica', TEXTOS.pago],
     casa: ['¿Buscas el lote para tu casa? Te ayudamos', TEXTOS.elegir],
     fotos: ['¿Quieres más fotos y videos del condominio?', TEXTOS.fotos],
     ubicacion: ['¿Te enviamos la ubicación para tu visita?', TEXTOS.ubicacion]
