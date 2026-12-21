@@ -217,6 +217,26 @@ img.foto--lado { filter: brightness(.72); }
 .abre-lotes strong { font-weight: 800; }
 .abierto .abre-lotes { visibility: hidden; }
 
+/* hoy o con casas */
+.modo { position: absolute; z-index: 4; top: var(--aire); right: var(--aire); display: grid; justify-items: end; gap: 8px; }
+.modo__botones { display: flex; gap: 3px; padding: 5px; border-radius: 17px; background: var(--blanco); box-shadow: var(--sombra); }
+.modo__botones button { min-height: 40px; padding: 4px 16px; border-radius: 12px; font-size: .95rem; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; transition: background-color .2s, color .2s; }
+.modo__botones button:hover { background: rgba(27, 42, 33, .08); }
+.modo__botones [aria-pressed="true"], .modo__botones [aria-pressed="true"]:hover { background: var(--bosque); color: var(--blanco); }
+.modo[aria-busy] [aria-pressed="true"] { animation: espera 1s ease-in-out infinite alternate; }
+@keyframes espera { to { background: var(--bosque-3); color: rgba(250, 251, 246, .6); } }
+.modo__nota { display: flex; align-items: center; gap: 10px; max-width: 262px; padding: 8px 14px 8px 10px; border-radius: 15px; background: var(--blanco); box-shadow: var(--sombra); font-size: .8rem; line-height: 1.35; color: var(--tinta-2); animation: aparecer-sube .3s var(--facil); }
+.modo__nota img { width: auto; height: 38px; flex: none; }
+.modo__nota strong { color: var(--bosque); }
+[data-grande="plano"] .modo { display: none; }
+.casa path { fill: #fff; fill-opacity: 0; pointer-events: all; transition: fill-opacity .2s; }
+.casa:hover path { fill-opacity: .12; }
+.casa.elegida path { stroke: #fff; stroke-width: 3; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.con-casas .lote .linea { fill-opacity: .07; }
+.con-casas .lote:hover .linea { fill-opacity: .26; }
+.con-casas .lote[data-e="Vendido"] .linea, .con-casas .lote[data-e="No disponible"] .linea { fill-opacity: .42; }
+.escena.con-casas .lote.elegido .linea { fill-opacity: .3; }
+
 /* vistas del dron */
 .miradas { position: absolute; z-index: 4; left: calc(var(--panel) + 2 * var(--aire)); right: calc(var(--mini-w) + 2 * var(--aire)); bottom: var(--aire); display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; transition: left .34s var(--facil); }
 .escena:not(.abierto) .miradas { left: calc(var(--mini-w) + 2 * var(--aire)); }
@@ -265,6 +285,9 @@ img.foto--lado { filter: brightness(.72); }
   .miradas__cual { flex: 1; width: auto; padding: 0 8px; } .miradas__cual strong { font-size: 1.02rem; } .miradas__cual span { font-size: .8rem; }
   .tira li { width: 158px; }
   .lupa { display: none; }
+  .modo { left: var(--aire); display: flex; flex-direction: row-reverse; align-items: center; justify-content: space-between; }
+  .modo__botones { flex: none; padding: 4px; border-radius: 16px; } .modo__botones button { min-height: 44px; padding-inline: 14px; }
+  .modo__nota { max-width: 178px; padding: 7px 11px; border-radius: 13px; font-size: .71rem; line-height: 1.28; } .modo__nota img { display: none; }
   .abre-lotes { left: var(--aire); top: auto; bottom: 82px; min-height: 48px; padding-inline: 14px; font-size: .95rem; }
   .panel, .escena:not(.abierto) .panel { top: auto; left: 0; right: 0; bottom: 0; width: auto; max-height: 64%; padding: 10px 14px calc(14px + env(safe-area-inset-bottom)); border-radius: var(--radio-m) var(--radio-m) 0 0; box-shadow: 0 -14px 34px -12px rgba(12, 28, 18, .5); }
   .escena:not(.abierto) .panel { transform: translateY(102%); opacity: 1; }
@@ -284,4 +307,4 @@ img.foto--lado { filter: brightness(.72); }
 @media (max-width: 340px) { .escena { --mini-w: 118px; --mini-h: 65px; } .abre-lotes { padding-inline: 11px; } .numeros button { height: 40px; } }
 @media (max-width: 400px) { .nav__acciones .boton--borde:not([hidden]) + .nav__wa span { display: none; } .detalle__fila .boton { font-size: .9rem; } }
 @media (prefers-reduced-motion: reduce) { .colibri .c-ala, .ave svg, .marcador span, .detalle--nuevo, .tira { animation: none; } * { transition-duration: .01ms !important; } }
-@media (max-width: 350px) { .miradas__cual { padding: 0 4px; } .miradas__cual strong { font-size: .92rem; letter-spacing: -.03em; } }
+@media (max-width: 350px) { .modo__nota > span > span { display: none; }  .miradas__cual { padding: 0 4px; } .miradas__cual strong { font-size: .92rem; letter-spacing: -.03em; } }

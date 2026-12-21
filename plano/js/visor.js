@@ -6,9 +6,10 @@
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   var q = new URLSearchParams(location.search), quieto = matchMedia('(prefers-reduced-motion: reduce)'), chico = matchMedia('(max-width: 860px)');
-  var visor = $('#visor'), cFoto = $('#cuadro-foto'), foto = $('#foto'), sale = $('#foto-sale'), lado = $('#foto-lado'), trazos = $('#trazos'), gL = $('#trazos-lotes'), gZ = $('#trazos-zonas'), rot = $('#rotulos'), ave = $('#ave'), lienzo = $('#vuelo'), rayas = $('#rayas'), marcador = $('#marcador');
+  var visor = $('#visor'), cFoto = $('#cuadro-foto'), foto = $('#foto'), sale = $('#foto-sale'), lado = $('#foto-lado'), trazos = $('#trazos'), gL = $('#trazos-lotes'), gZ = $('#trazos-zonas'), rot = $('#rotulos'), ave = $('#ave'), lienzo = $('#vuelo'), rayas = $('#rayas'), marcador = $('#marcador'), gC = $('#trazos-casas'), modo = $('#modo');
   var lotes = {}, vistas = {}, actual = null, elegido = null, filtro = 'todos', area = null, V = { s: 1, x: 0, y: 0 };
   var volando = false, destino = null, pendiente = null, motor = null, anima = 0, cargadas = {}, rotulos = [], grupos = {}, espera = 0, encima = null, estorbos = null, cambioTam = false;
+  var CASAS = window.CASAS || {}, casas = false, porPoner = null, evita = null, mismaFoto = false; // «Con casas»: la misma foto con una casa dibujada en cada lote
   var ENFOQUE = { '0407': 0.47 }; // en pantallas angostas esta foto se centra en la porteria (0 izquierda, 1 derecha)
 
   M.lotes.forEach(function (l) { lotes[l.n] = l; });
@@ -29,15 +30,17 @@
   function util() { // la parte de la foto que no tapan el panel ni las barras
     var c = caja();
     if (!enGrande()) return { x: 0, y: 0, w: c.w, h: c.h };
-    if (chico.matches) return visor.classList.contains('abierto') ? { x: 0, y: 0, w: c.w, h: Math.max(120, c.h - $('#panel').offsetHeight) } : { x: 0, y: 10, w: c.w, h: c.h - 185 };
+    var a = modo.hidden ? 0 : modo.offsetTop + $('.modo__botones').offsetHeight; // debajo del boton «Hoy / Con casas»
+    if (chico.matches) return visor.classList.contains('abierto') ? { x: 0, y: a, w: c.w, h: Math.max(110, c.h - a - $('#panel').offsetHeight) } : { x: 0, y: a + 10, w: c.w, h: c.h - a - 185 };
     var p = orilla(); return { x: p, y: 20, w: c.w - p - (elegido ? $('#cuadro-plano').offsetWidth * 0.45 : 0), h: c.h - 120 }; // con un lote elegido deja libre el lado del plano pequeno
   }
   function minimo() { var c = caja(); return Math.max(c.w / AN, (c.h - tapado()) / AL); }
   function maximo() { return Math.max(minimo() * 1.6, (vistas[actual] && vistas[actual].ene) ? 0.95 : 1.5); }
   function sujetaS(s) { return Math.max(minimo(), Math.min(maximo(), s)); }
-  function tapado() { return chico.matches && enGrande() && visor.classList.contains('abierto') ? Math.max(0, $('#panel').offsetHeight - 26) : 0; } // en el celular la ficha cubre la parte de abajo: la foto puede subir hasta ahi
+  function tapado() { return chico.matches && enGrande() && visor.classList.contains('abierto') ? Math.max(0, $('#panel').offsetHeight - (elegido ? 0 : 26)) : 0; } // en el celular la ficha cubre la parte de abajo: la foto puede subir hasta ahi
   function orilla() { return !chico.matches && enGrande() && visor.classList.contains('abierto') ? $('#panel').offsetWidth + 2 * $('#panel').offsetLeft : 0; } // en computador la foto puede correrse hasta el borde del panel, para ver lo que el tapa
-  function sujeta(v) { var c = caja(); c.h -= tapado(); v.s = sujetaS(v.s); v.x = Math.min(orilla(), Math.max(c.w - AN * v.s, v.x)); v.y = Math.min(0, Math.max(c.h - AL * v.s, v.y)); return v; }
+  function sujeta(v) { var c = caja(); c.h -= tapado(); v.s = sujetaS(v.s); v.x = Math.min(orilla(), Math.max(c.w - AN * v.s, v.x)); v.y = Math.min(techo(), Math.max(c.h - AL * v.s, v.y)); return v; }
+  function techo() { return chico.matches && enGrande() && elegido && visor.classList.contains('abierto') && !modo.hidden ? modo.offsetTop + $('.modo__botones').offsetHeight + 6 : 0; } // en el celular, con un lote elegido, la foto puede bajar hasta debajo de los botones de arriba si el lote queda pegado al borde
 
   function centro(id, s, u) { // la ventana que muestra mas lotes con su numero, para que en el celular no quede solo monte
     var v = vistas[id], c = caja(), a = 0, x = 0, y = 0, L = [], mejor = -1, r, i, j, px, py, X0 = c.w - AN * s, Y0 = c.h - tapado() - AL * s;
@@ -68,6 +71,7 @@
     foto.style.transform = 'translate(' + V.x + 'px,' + V.y + 'px) scale(' + V.s + ')';
     lado.hidden = V.x <= 0; // detras del panel la foto sigue como en un espejo, para que no se vea un hueco
     if (V.x > 0) { if (lado.src !== foto.src) lado.src = foto.src; lado.style.transform = 'translate(' + (V.x + 1) + 'px,' + V.y + 'px) scale(' + -V.s + ',' + V.s + ')'; }
+    if (mismaFoto) sale.style.transform = foto.style.transform;
     trazos.setAttribute('viewBox', (-V.x / V.s) + ' ' + (-V.y / V.s) + ' ' + (c.w / V.s) + ' ' + (c.h / V.s));
     rayas.setAttribute('patternTransform', 'scale(' + (1 / V.s) + ') rotate(45)');
     ponRotulos(); ponAve(); nitidez();
@@ -75,7 +79,7 @@
   function tapan() { // lo que hay encima de la foto: ahi no va ningun numero
     if (estorbos) return estorbos;
     estorbos = [];
-    if (enGrande()) ['#panel', '.miradas__barra', '#tira', '#cuadro-plano', '.lupa', '#abre-lotes'].forEach(function (s) {
+    if (enGrande()) ['#panel', '.miradas__barra', '#tira', '#cuadro-plano', '.lupa', '#abre-lotes', '.modo__botones', '#modo-nota'].forEach(function (s) {
       var e = $(s), x = 0, y = 0, o = e, ab = visor.classList.contains('abierto');
       if (!e.offsetWidth || (s === '#panel' && !ab) || (s === '#abre-lotes' && ab)) return;
       while (o && o !== visor) { x += o.offsetLeft; y += o.offsetTop; o = o.offsetParent; }
@@ -112,10 +116,15 @@
     w += 6; h += 5; // aire contra el panel, las barras y el borde
     if (x - w < 0 || y - h < 0 || x + w > c.w || y + h > c.h) return 0;
     for (i = 0; i < estorbos.length; i++) { t = estorbos[i]; if (x + w > t[0] && x - w < t[2] && y + h > t[1] && y - h < t[3]) return 0; }
+    if (evita) for (i = 0; i < evita.length; i++) { t = evita[i]; if (x + w - 6 > t[0] * V.s + V.x && x - w + 6 < t[2] * V.s + V.x && y + h - 5 > t[1] * V.s + V.y && y - h + 5 < t[3] * V.s + V.y) return 0; }
     t = estorbos.ave; w -= 6; h -= 5; if (t && o.n !== elegido && x + w > t[0] && x - w < t[2] && y + h > t[1] && y - h < t[3]) return 0;
     p[3] = f; return e;
   }
-  function sitio(o) { // el centro del lote si se ve; si lo tapa algo, la parte libre del mismo lote
+  function sitio(o) { // con las casas puestas, el numero busca un lugar al lado del techo
+    var r; if (!casas || !o.casas || !o.casas.length) return busca(o);
+    evita = o.casas; r = busca(o); evita = null; return r || busca(o);
+  }
+  function busca(o) { // el centro del lote si se ve; si lo tapa algo, la parte libre del mismo lote
     var b = [o.d.c[0], o.d.c[1], o.d.r, 0], q = cabe(o, b), k, mejor, m = marcoDe(o.d), c = estorbos.caja;
     if (q) { o.en = null; return b; }
     if (o.d.r * V.s < 7 || m[2] * V.s + V.x < 0 || m[0] * V.s + V.x > c.w || m[3] * V.s + V.y < 0 || m[1] * V.s + V.y > c.h) { o.en = null; return null; }
@@ -163,7 +172,9 @@
   }
 
   /* ---------- fotos ---------- */
-  function archivo(v, grande) { return 'fotos/' + v.id + (v.ene ? '-1920' : grande ? '-4096' : '-2048') + '.webp'; }
+  function con(v) { return casas && CASAS[v.id] ? '-casas' : ''; }
+  function mini(v) { return 'fotos/' + v.id + con(v) + '-mini.webp'; }
+  function archivo(v, grande) { return 'fotos/' + v.id + con(v) + (v.ene ? '-1920' : grande ? '-4096' : '-2048') + '.webp'; }
   function carga(src) {
     if (!cargadas[src]) cargadas[src] = new Promise(function (ok, mal) {
       var i = new Image();
@@ -174,19 +185,21 @@
     return cargadas[src];
   }
   function baja(v) { // si la foto no llega (red caida), sirve la copia pequena mientras tanto
-    var p = window.TEX && window.TEX[v.id];
-    return carga(archivo(v)).catch(function () { return p || carga('fotos/' + v.id + '-mini.webp'); });
+    var p = window.TEX && window.TEX[v.id + (con(v) ? 'c' : '')], m = mini(v);
+    return carga(archivo(v)).catch(function () { return p || carga(m); });
   }
   function nitidez() { // pide la foto de 4096 solo cuando el acercamiento la aprovecha
     var v = vistas[actual];
     if (!v || v.ene || volando || foto.dataset.g === v.id || AN * V.s * Math.min(devicePixelRatio || 1, 2) < 2048 * 1.18) return;
     clearTimeout(espera);
-    espera = setTimeout(function () { var id = actual; carga(archivo(vistas[id], true)).then(function (src) { if (actual === id && !volando) { foto.src = src; foto.dataset.g = id; } }).catch(function () {}); }, 260);
+    espera = setTimeout(function () { var id = actual, si = casas; carga(archivo(vistas[id], true)).then(function (src) { if (actual === id && casas === si && !volando) { foto.src = src; foto.dataset.g = id; } }).catch(function () {}); }, 260);
   }
 
   /* ---------- lotes sobre la foto ---------- */
   function dibuja(id) {
-    var v = vistas[id]; gL.textContent = gZ.textContent = rot.textContent = ''; rotulos = []; grupos = {};
+    var v = vistas[id], T = (casas && CASAS[id]) || {}, cajas = {}; gL.textContent = gZ.textContent = gC.textContent = rot.textContent = ''; rotulos = []; grupos = {};
+    Object.keys(T).forEach(function (k) { cajas[k] = marcoDe({ p: T[k] }); var g = el('g', { class: 'lote casa' }, gC); g.dataset.n = k; el('path', { d: T[k] }, g); });
+    $('#solo-foto path').setAttribute('d', 'M0,0H4096V2304H0Z' + Object.keys(T).map(function (k) { return T[k]; }).join('')); // los linderos pasan por detras de las casas
     Object.keys(v.lotes).forEach(function (k) {
       var d = v.lotes[k], z = k.slice(0, 2) === 'z:', l = z ? M.zonas.filter(function (a) { return a.id === k.slice(2); })[0] : lotes[k], g, e;
       if (!l) return;
@@ -194,7 +207,7 @@
       if (!z) { el('path', { class: 'halo', d: d.p }, g); g.dataset.n = k; grupos[k] = g; }
       el('path', { class: 'linea', d: d.p }, g);
       e = document.createElement('span'); e.className = 'rotulo' + (z ? ' zona' : libre(l) ? '' : ' no'); e.textContent = z ? l.nombre : k; if (z) { var sm = document.createElement('small'); sm.textContent = m2(l.area); e.appendChild(sm); } rot.appendChild(e);
-      rotulos.push({ e: e, d: d, n: z ? null : +k, zona: z, largo: z ? l.nombre.length * 0.29 : k.length * 0.31 });
+      rotulos.push({ e: e, d: d, n: z ? null : +k, zona: z, largo: z ? l.nombre.length * 0.29 : k.length * 0.31, casas: Object.keys(cajas).filter(function (c) { var a = cajas[c], b = marcoDe(d); return a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1]; }).map(function (c) { return cajas[c]; }) });
     });
     pinta();
   }
@@ -203,6 +216,7 @@
     Object.keys(grupos).forEach(function (k) { grupos[k].classList.toggle('elegido', +k === elegido); grupos[k].classList.toggle('apagado', !pasa(lotes[k]) && +k !== elegido); });
     if (elegido && grupos[elegido]) gL.appendChild(grupos[elegido]);
     rotulos.forEach(function (o) { if (o.n) o.e.classList.toggle('apagado', !pasa(lotes[o.n]) && o.n !== elegido); });
+    $$('.casa').forEach(function (g) { var n = +g.dataset.n; g.classList.toggle('elegida', n === elegido); g.classList.toggle('apagado', !pasa(lotes[n]) && n !== elegido); }); // la casa que le toca al lote elegido
     $$('.p-lote').forEach(function (g) { var n = +g.dataset.n; g.classList.toggle('elegido', n === elegido); g.classList.toggle('apagado', !pasa(lotes[n]) && n !== elegido); });
     $$('#numeros button').forEach(function (b) { b.classList.toggle('apagado', !pasa(lotes[b.dataset.n])); });
   }
@@ -210,7 +224,7 @@
   /* ---------- volar de una foto a otra ---------- */
   function arranca() {
     if (motor !== null) return motor;
-    try { motor = q.get('vuelo') === '0' ? false : new window.VueloDron(lienzo, VISTAS); } catch (e) { motor = false; console.info('Sin vuelo 3D:', e.message); }
+    try { motor = q.get('vuelo') === '0' ? false : new window.VueloDron(lienzo, VISTAS); if (motor) motor.conCasas(casas); } catch (e) { motor = false; console.info('Sin vuelo 3D:', e.message); }
     return motor;
   }
   var caidas = 0; // si la tarjeta grafica se reinicia, el vuelo vuelve a armarse solo; a la tercera se queda con el cambio suave
@@ -239,15 +253,34 @@
     rotula(id); meta = encuadre(id, n);
     tx.then(function () { return vuela(m, de, a, meta, lista); }, function () { return funde(a, meta, lista); }).then(function () {
       volando = false; destino = null; visor.classList.remove('vuela'); if (cambioTam) { cambioTam = false; estorbos = null; V = encuadre(actual, elegido); } pon(); marca(); cercanas();
+      if (porPoner !== null) { var si = porPoner; porPoner = null; ponCasas(si); }
       if (pendiente) { var p = pendiente; pendiente = null; ir(p[0], p[1]); }
     });
   }
   function asienta(a, meta, src) { actual = a.id; foto.src = src; foto.dataset.g = ''; dibuja(a.id); V = sujeta(meta); pon(); }
   function funde(a, meta, lista) { // sin WebGL o con movimiento reducido: un fundido
     return lista.then(function (src) {
-      sale.src = foto.src; sale.style.transform = foto.style.transform; sale.style.opacity = 1; sale.hidden = false; asienta(a, meta, src); mapa(a, a, 1);
+      clearTimeout(quitaSale); mismaFoto = false; sale.src = foto.src; sale.style.transform = foto.style.transform; sale.style.opacity = 1; sale.hidden = false; asienta(a, meta, src); mapa(a, a, 1);
       return new Promise(function (ok) { requestAnimationFrame(function () { requestAnimationFrame(function () { sale.style.opacity = 0; setTimeout(function () { sale.hidden = true; ok(); }, quieto.matches ? 30 : 480); }); }); });
     }).catch(function () { mapa(vistas[actual], vistas[actual], 1); rotula(actual); });
+  }
+  function ponCasas(si) { // cambia la foto de hoy por la misma foto con las casas, sin mover el encuadre
+    if (volando) { porPoner = si; marcaModo(si); return; }
+    marcaModo(si); if (si === casas) return;
+    casas = si; visor.classList.toggle('con-casas', si); if (motor) motor.conCasas(si); estorbos = null; clearTimeout(espera);
+    $$('#tira [data-id] img, #f-vistas [data-id] img').forEach(function (i) { i.src = mini(vistas[i.parentNode.dataset.id]); });
+    var id = actual, antes = foto.src; modo.setAttribute('aria-busy', 'true'); marca();
+    baja(vistas[id]).then(function (src) {
+      if (casas !== si) return;
+      modo.removeAttribute('aria-busy'); if (actual !== id || volando) return;
+      sale.hidden = true; sale.src = antes; sale.style.transform = foto.style.transform; sale.style.opacity = 1; sale.hidden = false; mismaFoto = true;
+      foto.src = src; foto.dataset.g = ''; dibuja(id); pon();
+      (foto.decode ? foto.decode().catch(function () {}) : Promise.resolve()).then(function () { requestAnimationFrame(function () { requestAnimationFrame(function () { sale.style.opacity = 0; clearTimeout(quitaSale); quitaSale = setTimeout(function () { mismaFoto = false; sale.hidden = true; cercanas(); }, quieto.matches ? 30 : 520); }); }); });
+    }).catch(function () { modo.removeAttribute('aria-busy'); });
+  }
+  var quitaSale = 0;
+  function marcaModo(si) {
+    $$('[data-modo]').forEach(function (b) { b.setAttribute('aria-pressed', (b.dataset.modo === 'casas') === si); }); $('#modo-nota').hidden = !si;
   }
   function vuela(m, de, a, meta, lista) {
     var K = window.VueloDron, g0 = K.angulos(de.R), g1 = K.angulos(a.R), dy = g1[0] - g0[0], d = [a.C[0] - de.C[0], a.C[1] - de.C[1], a.C[2] - de.C[2]], L = Math.hypot(d[0], d[1], d[2]), v0 = { s: V.s, x: V.x, y: V.y }, c = caja(), u = util();
@@ -321,6 +354,11 @@
     if (d.ent === undefined) { var k = d.p.match(/-?[\d.]+/g).map(Number); d.ent = !k.some(function (z, i) { return z < 0 || z > (i % 2 ? AL : AN); }); }
     return Math.min(1, d.v) * Math.min(d.r, 110) * (d.ent ? 1 : 0.5);
   }
+  function encaja(id, n) { // en el celular: que parte del lote queda a la vista al llegar, entre los botones de arriba y la ficha (al cuadrado, para castigar lo cortado)
+    if (!chico.matches || !vistas[id].lotes[n]) return 1;
+    var u = util(), e = encuadre(id, n), r = marcoDe(vistas[id].lotes[n]), b = [r[0] * e.s + e.x, r[1] * e.s + e.y, r[2] * e.s + e.x, r[3] * e.s + e.y], w = Math.max(0, Math.min(b[2], u.x + u.w) - Math.max(b[0], u.x)), h = Math.max(0, Math.min(b[3], u.y + u.h) - Math.max(b[1], u.y)), t = w * h / ((b[2] - b[0]) * (b[3] - b[1]) || 1);
+    return t * t;
+  }
   function mejores(n) { return VISTAS.filter(function (v) { return nota(v.lotes[n]) > 7; }).sort(function (a, b) { return nota(b.lotes[n]) - nota(a.lotes[n]); }); }
   function elige(n, desdeFoto) {
     var l = lotes[n], d = $('#detalle'), b, aqui;
@@ -334,7 +372,8 @@
     $('#f-wa').href = wa(libre(l) ? 'Me interesa el lote ' + n + ' (' + m2(l.area) + '). ¿Me pueden dar más información?' : 'Vi que el lote ' + n + ' aparece como ' + l.estado.toLowerCase() + '. ¿Tienen otro lote parecido disponible?');
     sinCopiar(); d.classList.remove('detalle--nuevo'); void d.offsetWidth; d.classList.add('detalle--nuevo');
     estorbos = null; abre(true); pinta(); ponRotulos(); b = mejores(n); aqui = vistas[actual].lotes[n]; $('#panel').scrollTop = 0;
-    if (desdeFoto || !b.length || (aqui && nota(aqui) >= 0.7 * nota(b[0].lotes[n]))) { vistasDe(n, actual); hoja(); if (volando) pendiente = [actual, n]; else lleva(encuadre(actual, n), 700); } else { vistasDe(n, b[0].id); hoja(); ir(b[0].id, n); }
+    if (chico.matches && b.length) { b.forEach(function (v) { v.pv = nota(v.lotes[n]) * encaja(v.id, n); }); b.sort(function (x, y) { return y.pv - x.pv; }); } // en el celular gana la foto donde el lote cabe entero
+    if (desdeFoto || !b.length || (aqui && nota(aqui) * encaja(actual, n) >= 0.7 * (b[0].pv || nota(b[0].lotes[n])))) { vistasDe(n, actual); hoja(); if (volando) pendiente = [actual, n]; else lleva(encuadre(actual, n), 700); } else { vistasDe(n, b[0].id); hoja(); ir(b[0].id, n); }
     marca(); if (!desdeFoto) $('#ficha-titulo').focus({ preventScroll: true });
   }
   function hoja() { // en el celular la ficha termina en un punto limpio: entera, asomando las otras vistas o al final de la tarjeta
@@ -355,7 +394,7 @@
     var u = $('#f-vistas'), b = mejores(n).slice(0, 4);
     u.textContent = ''; $('#f-vistas-t').hidden = u.hidden = b.length < 2;
     b.forEach(function (v) {
-      var li = document.createElement('li'), t = document.createElement('button'), i = new Image(); t.type = 'button'; t.dataset.id = v.id; i.src = 'fotos/' + v.id + '-mini.webp'; i.alt = ''; i.width = 320; i.height = 180; t.append(i, v.nombre);
+      var li = document.createElement('li'), t = document.createElement('button'), i = new Image(); t.type = 'button'; t.dataset.id = v.id; i.src = mini(v); i.alt = ''; i.width = 320; i.height = 180; t.append(i, v.nombre);
       if (v.id === id) t.setAttribute('aria-current', 'true');
       t.onclick = function () { if (!enGrande()) cambia('foto'); ir(v.id, n); };
       li.append(t); u.append(li);
@@ -363,7 +402,7 @@
   }
   function suelta(cerrar) { elegido = null; $('#todos').hidden = false; $('#ficha').hidden = true; hoja(); pinta(); ponRotulos(); ponAve(); if (cerrar) abre(false); marca(); }
   function abre(si) { var era = visor.classList.contains('abierto'); visor.classList.toggle('abierto', si); estorbos = null; $('#abre-lotes').setAttribute('aria-expanded', si); if (si && chico.matches) cierraTira(); if (era !== si && !volando && !elegido) lleva(encuadre(actual), 420); }
-  function marca() { try { history.replaceState(null, '', '#vista=' + actual + (elegido ? '&lote=' + elegido : '')); } catch (e) { /* dentro de algunos marcos no se puede */ } }
+  function marca() { try { history.replaceState(null, '', '#vista=' + actual + (elegido ? '&lote=' + elegido : '') + (casas ? '&casas=1' : '')); } catch (e) { /* dentro de algunos marcos no se puede */ } }
   function cierraTira() { if ($('#tira').hidden) return; $('#tira').hidden = true; $('#cual').setAttribute('aria-expanded', 'false'); remide(); }
 
   /* ---------- dedos, raton y teclado ---------- */
@@ -422,6 +461,7 @@
     c = document.createElement('span'); c.textContent = n; b.append({ todos: 'Todos', Disponible: 'Disponibles', Separado: 'Separados', Vendido: 'Vendidos' }[f] || 'No disponibles', c);
     b.onclick = function () { filtro = f; $$('#filtros button').forEach(function (o) { o.setAttribute('aria-pressed', o === b); }); pinta(); }; $('#filtros').append(b);
   });
+  $$('[data-modo]').forEach(function (b) { b.onclick = function () { var si = b.dataset.modo === 'casas'; ponCasas(si); $('#aviso').textContent = si ? 'Foto con casas ilustrativas hechas con inteligencia artificial.' : 'Foto del terreno como está hoy.'; }; });
   $$('[data-area]').forEach(function (b) { b.onclick = function () { var ya = b.getAttribute('aria-pressed') === 'true'; area = ya ? null : b.dataset.area.split('-').map(Number); $$('[data-area]').forEach(function (o) { o.setAttribute('aria-pressed', o === b && !ya); }); pinta(); }; });
   function vuelve() { parent.postMessage({ mirador: 'cerrar-visor' }, '*'); }
   addEventListener('keydown', function (e) {
@@ -437,11 +477,12 @@
   $('#logo').onclick = function (e) { e.preventDefault(); if (elegido) suelta(chico.matches); if (!enGrande()) cambia('foto'); ir(VISTAS[0].id, null); };
   if (q.get('ficha')) { $('#volver').hidden = false; $('#volver').onclick = vuelve; }
   M.lotes.forEach(function (l) { var b = document.createElement('button'); b.type = 'button'; b.dataset.n = l.n; b.textContent = l.n; b.dataset.e = l.estado; b.setAttribute('aria-label', 'Lote ' + l.n + ', ' + l.estado.toLowerCase()); b.onclick = function () { elige(l.n); }; $('#numeros').append(b); });
-  VISTAS.forEach(function (v) { var li = document.createElement('li'), b = document.createElement('button'), i = new Image(); b.type = 'button'; b.dataset.id = v.id; i.loading = 'lazy'; i.src = 'fotos/' + v.id + '-mini.webp'; i.alt = ''; i.width = 320; i.height = 180; b.append(i, v.nombre); b.onclick = function () { if (!enGrande()) cambia('foto'); if (elegido) suelta(false); ir(v.id, null); if (chico.matches) cierraTira(); }; li.append(b); $('#tira-lista').append(li); });
+  VISTAS.forEach(function (v) { var li = document.createElement('li'), b = document.createElement('button'), i = new Image(); b.type = 'button'; b.dataset.id = v.id; i.loading = 'lazy'; i.src = mini(v); i.alt = ''; i.width = 320; i.height = 180; b.append(i, v.nombre); b.onclick = function () { if (!enGrande()) cambia('foto'); if (elegido) suelta(false); ir(v.id, null); if (chico.matches) cierraTira(); }; li.append(b); $('#tira-lista').append(li); });
   $('#nota').textContent = 'Linderos de referencia sobre fotos de dron. Áreas y disponibilidad informadas por el proyecto, al ' + (+f[2]) + ' de ' + mes + ' de ' + f[0] + '. Valores desde ' + pesos(M.precioM2) + ' por m².';
-  actual = ini; rotula(ini); mapa(vistas[ini], vistas[ini], 1); foto.src = 'fotos/' + ini + '-mini.webp'; dibuja(ini); V = encuadre(ini); pon();
+  modo.hidden = !Object.keys(CASAS).length; if (h.get('casas') && !modo.hidden) { casas = true; visor.classList.add('con-casas'); marcaModo(true); $$('#tira [data-id] img').forEach(function (i) { i.src = mini(vistas[i.parentNode.dataset.id]); }); }
+  actual = ini; rotula(ini); mapa(vistas[ini], vistas[ini], 1); foto.src = mini(vistas[ini]); dibuja(ini); V = encuadre(ini); pon();
   carga(archivo(vistas[ini])).then(function (src) {
-    if (actual === ini && !volando && !foto.dataset.g) foto.src = src;
+    if (actual === ini && !volando && !foto.dataset.g && src === archivo(vistas[ini])) foto.src = src;
     setTimeout(function () { var este = !quieto.matches && arranca(); if (este) este.alista(ini).catch(function (e) { if (motor === este) motor = false; console.info('Sin vuelo 3D:', e.message || e); }); cercanas(); }, 500);
   }).catch(function () {});
   if (lotes[+h.get('lote')]) elige(+h.get('lote'), !!vistas[ini].lotes[h.get('lote')]);
@@ -449,5 +490,5 @@
   var mide = new ResizeObserver(function () { if (!volando) requestAnimationFrame(remide); }); // el panel cambia de alto al llegar la letra o abrir una ficha
   mide.observe($('#panel')); mide.observe($('.miradas__barra'));
   requestAnimationFrame(function () { requestAnimationFrame(function () { visor.classList.add('lista'); }); });
-  window.VISOR = { ir: ir, elige: elige, motor: function () { return motor; }, estado: function () { return { vista: actual, lote: elegido, volando: volando, s: V.s, x: V.x, y: V.y, motor: !!motor }; } };
+  window.VISOR = { ir: ir, elige: elige, motor: function () { return motor; }, estado: function () { return { vista: actual, lote: elegido, casas: casas, volando: volando, s: V.s, x: V.x, y: V.y, motor: !!motor }; } };
 })();

@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#EDEFE5">
 <link rel="icon" href="img/colibri.svg" type="image/svg+xml">
 <link rel="preload" href="fuentes/jakarta-700.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="css/visor.css?v=1b3d6f1c">
+<link rel="stylesheet" href="css/visor.css?v=4d940355">
 </head>
 <body>
 <svg class="sprite" aria-hidden="true"><symbol id="i-flecha" viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 3.5c4.97 0 9 3.36 9 7.5s-4.03 7.5-9 7.5c-.98 0-1.93-.13-2.82-.37L4.5 20l1.32-3.6C4.08 15.05 3 13.12 3 11c0-4.14 4.03-7.5 9-7.5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></symbol><symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></symbol><symbol id="i-pantalla" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="i-compartir" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V4M8 8l4-4 4 4M5 12v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></symbol></svg>
@@ -29,8 +29,8 @@
     <img class="foto foto--sale" id="foto-sale" alt="" draggable="false" hidden>
     <svg class="trazos" id="trazos" aria-hidden="true" focusable="false">
       <defs><pattern id="rayas" patternUnits="userSpaceOnUse" width="9" height="9" patternTransform="rotate(45)"><rect width="9" height="9" fill="#39443C" fill-opacity=".62"/><rect width="3" height="9" fill="#9AA59D" fill-opacity=".55"/></pattern></defs>
-      <clipPath id="solo-foto"><rect width="4096" height="2304"/></clipPath>
-      <g clip-path="url(#solo-foto)"><g id="trazos-zonas"></g><g id="trazos-lotes"></g></g>
+      <clipPath id="solo-foto"><path d="M0,0H4096V2304H0Z" clip-rule="evenodd"/></clipPath>
+      <g clip-path="url(#solo-foto)"><g id="trazos-zonas"></g><g id="trazos-lotes"></g></g><g id="trazos-casas"></g>
     </svg>
     <div class="rotulos" id="rotulos" aria-hidden="true"></div>
     <div class="marcador" id="marcador" aria-hidden="true"><span></span></div>
@@ -88,6 +88,14 @@
       <ul class="ficha__vistas" id="f-vistas"></ul>
     </div>
   </aside>
+  <div class="modo" id="modo" hidden>
+    <div class="modo__botones" role="group" aria-label="Cómo ver el terreno">
+      <button type="button" data-modo="hoy" aria-pressed="true">Hoy</button>
+      <button type="button" data-modo="casas" aria-pressed="false">Con casas</button>
+    </div>
+    <p class="modo__nota" id="modo-nota" hidden><img src="img/logo-128.webp" alt="" width="94" height="64"><span><strong>Ilustración hecha con IA.</strong> <span>Cada lote se vende sin construcción.</span></span></p>
+  </div>
+
   <button class="boton boton--claro abre-lotes" type="button" id="abre-lotes" aria-controls="panel"><i class="muestra muestra--disponible"></i><span><strong id="cuantos"></strong> disponibles<span class="visual-oculto">: ver los lotes</span></span></button>
 
   <nav class="miradas" aria-label="Vistas del dron">
@@ -109,7 +117,8 @@
 <script>MIRADOR.cfg = { pagos: '../', ancla: 'financiacion' };</script>
 <script src="datos/vistas.js?v=15993581"></script>
 <script src="datos/vuelo.js?v=be8197f2"></script>
-<script src="js/vuelo.js?v=f43318f4"></script>
-<script src="js/visor.js?v=6cc4858b"></script>
+<script src="datos/casas.js?v=b4dc8918"></script>
+<script src="js/vuelo.js?v=3dbab620"></script>
+<script src="js/visor.js?v=9d3d415d"></script>
 </body>
 </html>

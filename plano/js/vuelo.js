@@ -89,8 +89,10 @@
     [[0, 3, 0], [1, 3, 12], [2, 1, 24]].forEach(function (q) { gl.enableVertexAttribArray(q[0]); gl.vertexAttribPointer(q[0], q[1], gl.FLOAT, false, 28, q[2]); gl.vertexAttribDivisor(q[0], 1); });
     var vaC = gl.createVertexArray(); gl.bindVertexArray(null);
 
-    var tex = {}, pid = {};
+    var tex = {}, pid = {}, casas = false;
+    function clave(id) { return casas && cam[id] ? id + 'c' : id; } // con las casas puestas se vuela con las otras fotos
     function pide(id) {          // carga la textura de una foto (una sola vez)
+      id = clave(id);
       if (pid[id]) return pid[id];
       pid[id] = new Promise(function (ok, mal) {
         function lista() {
@@ -153,7 +155,7 @@
       function camara(p) { gl.useProgram(p); gl.uniformMatrix3fv(un(p, 'uR'), true, c.R); gl.uniform3fv(un(p, 'uC'), c.C); gl.uniform3fv(un(p, 'uJ'), c.J); gl.uniform3f(un(p, 'uV'), c.s, c.x, c.y); gl.uniform2f(un(p, 'uS'), W, A); }
       function fotos(p) {
         var R = [], C = [], J = [], T = [], k = Math.min(1, Math.max(0, (t - .1) / .8)), a = Math.sin(Math.PI * Math.min(1, Math.max(0, t)));
-        par.forEach(function (id, n) { var v = cam[id]; R = R.concat(v.R); C = C.concat(v.C); J = J.concat(v.J); T.push(n); gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex[id]); });
+        par.forEach(function (id, n) { var v = cam[id]; R = R.concat(v.R); C = C.concat(v.C); J = J.concat(v.J); T.push(n); gl.activeTexture(gl.TEXTURE0 + n); gl.bindTexture(gl.TEXTURE_2D, tex[clave(id)]); });
         gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D, tex.terreno); gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, tex.entorno);
         gl.uniformMatrix3fv(un(p, 'uRf'), true, R); gl.uniform3fv(un(p, 'uCf'), C); gl.uniform3fv(un(p, 'uJf'), J); gl.uniform1iv(un(p, 'uT'), T); gl.uniform1i(un(p, 'uO'), 2); gl.uniform1i(un(p, 'uE'), 3);
         gl.uniform3f(un(p, 'uP'), 130, -40, 892); gl.uniform4f(un(p, 'uB'), -330, -260, 330, 320); gl.uniform1f(un(p, 'uF'), 2e-5 + .22 * a * a);
@@ -165,7 +167,7 @@
       gl.bindVertexArray(null);
     }
     function suelo(E, N) { var x = (E - D.x0) / D.st, y = (D.y0 - N) / D.st; if (x < 0 || y < 0 || x > nx - 1 || y > ny - 1) return -1e9; return z0 + H[Math.round(y) * nx + Math.round(x)] / 20; }
-    this.pide = pide; this.alista = alista; this.calidad = function () { return [calidad, primero, fija]; }; this.lista = function (id) { return !!tex[id]; }; this.prepara = prepara; this.pinta = pinta; this.suelo = suelo; this.gl = gl;
+    this.pide = pide; this.alista = alista; this.calidad = function () { return [calidad, primero, fija]; }; this.lista = function (id) { return !!tex[clave(id)]; }; this.conCasas = function (si) { casas = si; }; this.prepara = prepara; this.pinta = pinta; this.suelo = suelo; this.gl = gl;
   }
 
   /* Giro de la cámara como rumbo, cabeceo y ladeo: así el horizonte no se tumba en el camino. */
