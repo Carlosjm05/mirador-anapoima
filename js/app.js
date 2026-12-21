@@ -869,7 +869,25 @@
 
   /* ------------------------------------------------------------ lote en la dirección (?lote=25) */
   var pedidoLote = parseInt(new URLSearchParams(location.search).get('lote'), 10);
-  if (porN[pedidoLote]) {
+  // «Simular el pago» desde el plano interactivo llega con ?lote=N#financiacion: ese lote va al simulador y la página baja a la financiación
+  var anclaPedida = /^#(financiacion|simulador)$/.test(location.hash) ? document.getElementById(location.hash.slice(1)) : null;
+  if (porN[pedidoLote] && anclaPedida) {
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    elegir(pedidoLote, { mostrar: false });
+    if (porN[pedidoLote].estado === 'Disponible') { selLote.value = pedidoLote; calcular(); }
+    var alSimulador = function () {
+      document.documentElement.style.scrollBehavior = 'auto';
+      anclaPedida.scrollIntoView();
+      // en el celular el simulador va debajo del texto: si no se alcanza a ver, se baja hasta él, justo debajo del menú
+      var f = sim.getBoundingClientRect();
+      if (porN[pedidoLote].estado === 'Disponible' && f.top > window.innerHeight * 0.45) window.scrollTo(0, Math.round(window.scrollY + f.top - (nav.offsetHeight || 64) - 12));
+      document.documentElement.style.scrollBehavior = '';
+      return window.scrollY;
+    };
+    var quedo = alSimulador();
+    revisar();
+    window.addEventListener('load', function () { if (Math.abs(window.scrollY - quedo) < 2) { quedo = alSimulador(); revisar(); } });
+  } else if (porN[pedidoLote]) {
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
     var raiz = document.documentElement;
     var marco = $('.plano__marco');
